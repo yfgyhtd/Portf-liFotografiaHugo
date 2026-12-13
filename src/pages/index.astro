@@ -1,112 +1,312 @@
 ---
+/**
+ * Capa — edição editorial com TODAS as fotografias posicionadas uma a uma.
+ * A ordem e o lugar de cada foto estão em ORDEM e nos blocos abaixo.
+ * Fotos novas que ainda não têm lugar entram sozinhas no "Arquivo", no fim da página.
+ */
 import Base from '../layouts/Base.astro';
 import Foto from '../components/Foto.astro';
-import { series, todasAsFotos } from '../data/types';
+import Marca from '../components/Marca.astro';
+import { series, todasAsFotos, type Foto as TFoto } from '../data/types';
 import { SITE, url } from '../site.config';
 
-const destaque =
-  todasAsFotos.find((f) => f.id === SITE.destaque) ??
-  [...todasAsFotos].sort((a, b) => b.largura / b.altura - a.largura / a.altura)[0];
-// Seleção: as primeiras fotos de cada série, alternando entre elas
-const filas = series.map((s) => s.fotos.filter((f) => f !== destaque));
-const outras: typeof todasAsFotos = [];
-for (let i = 0; outras.length < 6 && filas.some((q) => q.length > i); i++) {
-  for (const q of filas) if (q[i] && outras.length < 6) outras.push(q[i]!);
+const ORDEM = [
+  'plataforma-ao-entardecer', 'torre-acesa',
+  'atalho-secreto', 'escuta',
+  'luz-do-parque', 'bracos-cruzados', 'centro-da-cidade', 'sob-as-luzes', 'contraluz',
+  'terminal', 'so-onibus', 'horizonte',
+  'geometria-de-aco', 'madeira-e-luz', 'torre-antiga',
+  'ceu-em-chamas', 'fim-de-tarde', 'voo',
+];
+const serieDe = new Map<string, string>();
+series.forEach((s) => s.fotos.forEach((f) => serieDe.set(f.id, s.titulo)));
+const presentes = ORDEM.filter((id) => todasAsFotos.some((f) => f.id === id));
+const extras = todasAsFotos.filter((f) => !ORDEM.includes(f.id));
+const sequencia = [...presentes, ...extras.map((f) => f.id)];
+
+/** Propriedades de cada foto: número editorial, posição no lightbox e série. */
+function P(id: string) {
+  const foto = todasAsFotos.find((f) => f.id === id);
+  if (!foto) return null;
+  const i = sequencia.indexOf(id);
+  return { foto, indice: i, numero: i + 1, serie: serieDe.get(id) } as { foto: TFoto; indice: number; numero: number; serie: string | undefined };
 }
+const total = sequencia.length;
 const ano = new Date().getFullYear();
+const capa = P('plataforma-ao-entardecer') ?? (todasAsFotos[0] ? P(todasAsFotos[0].id) : null);
+const txt = (slug: string) => SITE.series[slug] ?? '';
 ---
-<Base imagem={destaque ? destaque.src['1280'] ?? Object.values(destaque.src)[0] : undefined}>
-  <section class="capa">
-    <p class="rotulo surge">Portfólio <strong>·</strong> Edição {ano}</p>
-    <h1 class="masthead surge surge-2">Hugo<br /><em>Nascimento</em></h1>
-    <p class="linha-fina surge surge-3">{SITE.bio}</p>
+<Base imagem={capa ? capa.foto.src['1280'] ?? Object.values(capa.foto.src)[0] : undefined}>
+
+  <!-- 02 · Apresentação -->
+  <section class="hero dobra" aria-labelledby="titulo-capa">
+    <Marca style="top:1.2rem;right:var(--margem)" />
+    <p class="meta surge">Coleção Nº 01 <span aria-hidden="true">—</span> São Paulo <span aria-hidden="true">—</span> {ano}</p>
+    <h1 id="titulo-capa" class="monumental surge surge-2"><span>Hugo</span><span>Nascimento</span></h1>
+    <div class="hero-grade">
+      <div class="hero-texto surge surge-3">
+        <p class="visao">Fotografo a luz baixa do fim de tarde, as pessoas no seu próprio ritmo e a geometria que sustenta a cidade.</p>
+        <dl class="ficha-capa">
+          <div><dt>Fotografias</dt><dd>{String(total).padStart(2, '0')}</dd></div>
+          <div><dt>Histórias</dt><dd>{String(series.length).padStart(2, '0')}</dd></div>
+          <div><dt>Base</dt><dd>São Paulo, SP</dd></div>
+        </dl>
+        <a class="seta" href="#trabalhos">Ver o acervo ↓</a>
+      </div>
+      {capa && <Foto {...capa} class="hero-foto" prioridade sizes="(min-width: 900px) 66vw, 100vw" />}
+    </div>
   </section>
 
-  {destaque ? (
-    <>
-      <section class="hero">
-        <Foto foto={destaque} prioridade sizes="100vw" indice={0} />
-      </section>
+  <!-- 03 · Manifesto -->
+  <section class="manifesto" aria-labelledby="titulo-manifesto">
+    <div class="manifesto-texto revela">
+      <p class="meta">Manifesto</p>
+      <h2 id="titulo-manifesto" class="frase">A luz muda o tempo todo. Fotografar é decidir quando parar.</h2>
+      <p>Comecei a fotografar andando pela cidade: estações, terminais, torres, céus que mudam de cor em minutos. Aos poucos as pessoas entraram no quadro. Procuro o instante em que a pose se desfaz e o lugar vira cenário.</p>
+      <p class="meta disponivel">Disponível para viagens, embarques e projetos — <a href={`mailto:${SITE.contato.email}`}>{SITE.contato.email}</a></p>
+    </div>
+    {P('torre-acesa') && <Foto {...P('torre-acesa')!} class="manifesto-foto" claro sizes="(min-width: 900px) 34vw, 80vw" />}
+  </section>
 
-      {outras.length > 0 && (
-        <section class="selecao">
-          <header class="titulo-secao">
-            <p class="rotulo">Nesta edição</p>
-            <h2>Seleção</h2>
-          </header>
-          <div class="mosaico">
-            {outras.map((f, i) => (
-              <Foto foto={f} class={`m${i}`} sizes="(min-width: 800px) 33vw, 50vw" indice={i + 1} />
-            ))}
-          </div>
-        </section>
-      )}
+  <!-- 04 · História em destaque -->
+  <section class="destaque" aria-labelledby="titulo-jazz">
+    <header class="destaque-cab revela">
+      <p class="meta">História em destaque <strong>· 02</strong></p>
+      <h2 id="titulo-jazz">Sala de<br />Jazz</h2>
+      <p class="destaque-txt">{txt('sala-de-jazz')}</p>
+      <a class="seta" href={url('serie/sala-de-jazz/')}>Abrir a história completa →</a>
+    </header>
+    <div class="diptico">
+      {P('atalho-secreto') && <Foto {...P('atalho-secreto')!} class="dip-a" sizes="(min-width: 900px) 34vw, 90vw" />}
+      {P('escuta') && <Foto {...P('escuta')!} class="dip-b" sizes="(min-width: 900px) 30vw, 80vw" />}
+    </div>
+  </section>
 
-      <section class="indice-series">
-        <header class="titulo-secao">
-          <p class="rotulo">Sumário</p>
-          <h2>Séries</h2>
-        </header>
-        <ol>
-          {series.map((s, i) => (
-            <li>
-              <a href={url(`serie/${s.slug}/`)}>
-                <span class="n">{String(i + 1).padStart(2, '0')}</span>
-                <span class="t" transition:name={`serie-${s.slug}`}>{s.titulo}</span>
-                {SITE.series[s.slug] && <span class="d">{SITE.series[s.slug]}</span>}
-                <span class="q">{s.fotos.length} {s.fotos.length === 1 ? 'foto' : 'fotos'}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </>
-  ) : (
-    <section class="vazio">
-      <p class="rotulo">Em produção</p>
-      <h2>As primeiras fotografias chegam em breve.</h2>
-      <p>Enquanto isso, fale comigo: <a href={`mailto:${SITE.contato.email}`}>{SITE.contato.email}</a></p>
+  <!-- 05 · Fotografias selecionadas -->
+  <section id="trabalhos" class="trabalhos" aria-labelledby="titulo-trabalhos">
+    <header class="trabalhos-cab revela">
+      <p class="meta">Acervo · {String(total).padStart(2, '0')} fotografias</p>
+      <h2 id="titulo-trabalhos">Trabalhos</h2>
+    </header>
+
+    <!-- Capítulo I · Retratos -->
+    <article class="capitulo retratos" aria-labelledby="cap-retratos">
+      <header class="cap-cab revela">
+        <span class="cap-num">I</span>
+        <h3 id="cap-retratos">Retratos</h3>
+        <p>{txt('retratos')}</p>
+        <a class="seta" href={url('serie/retratos/')}>História completa →</a>
+      </header>
+      <div class="grade g-retratos">
+        {P('luz-do-parque') && <Foto {...P('luz-do-parque')!} class="r1" sizes="(min-width: 900px) 40vw, 90vw" />}
+        {P('bracos-cruzados') && <Foto {...P('bracos-cruzados')!} class="r2" sizes="(min-width: 900px) 50vw, 100vw" />}
+        {P('centro-da-cidade') && <Foto {...P('centro-da-cidade')!} class="r3" sizes="(min-width: 900px) 42vw, 100vw" />}
+        {P('sob-as-luzes') && <Foto {...P('sob-as-luzes')!} class="r4" sizes="(min-width: 900px) 62vw, 100vw" />}
+        {P('contraluz') && <Foto {...P('contraluz')!} class="r5" sizes="(min-width: 900px) 25vw, 70vw" />}
+        <blockquote class="nota r-nota revela">“Retrato é quando a pessoa esquece a câmera por um segundo.”</blockquote>
+      </div>
+    </article>
+
+    <!-- Capítulo II · Cidade -->
+    <article class="capitulo cidade" aria-labelledby="cap-cidade">
+      <header class="cap-cab revela">
+        <span class="cap-num">II</span>
+        <h3 id="cap-cidade">Cidade</h3>
+        <p>{txt('cidade')}</p>
+        <a class="seta" href={url('serie/cidade/')}>História completa →</a>
+      </header>
+      {P('terminal') && <Foto {...P('terminal')!} class="panorama" sizes="100vw" />}
+      <div class="grade g-cidade">
+        {P('so-onibus') && <Foto {...P('so-onibus')!} class="c1" sizes="(min-width: 900px) 34vw, 85vw" />}
+        <p class="nota c-nota revela">Placas, faixas e horários: a cidade escreve instruções no céu.</p>
+        {P('horizonte') && <Foto {...P('horizonte')!} class="c2" sizes="(min-width: 900px) 40vw, 85vw" />}
+      </div>
+    </article>
+
+    <!-- Capítulo III · Estruturas -->
+    <article class="capitulo estruturas" aria-labelledby="cap-estruturas">
+      <header class="cap-cab revela">
+        <span class="cap-num">III</span>
+        <h3 id="cap-estruturas">Estruturas</h3>
+        <p>{txt('estruturas')}</p>
+        <a class="seta" href={url('serie/estruturas/')}>História completa →</a>
+      </header>
+      <div class="grade g-estruturas">
+        {P('geometria-de-aco') && <Foto {...P('geometria-de-aco')!} class="e1" sizes="(min-width: 900px) 36vw, 90vw" />}
+        {P('madeira-e-luz') && <Foto {...P('madeira-e-luz')!} class="e2" sizes="(min-width: 900px) 54vw, 100vw" />}
+        {P('torre-antiga') && <Foto {...P('torre-antiga')!} class="e3" sizes="(min-width: 900px) 34vw, 85vw" />}
+        <p class="nota e-nota revela">Aço, madeira e tijolo. Três épocas da mesma cidade, vistas de baixo para cima.</p>
+      </div>
+    </article>
+  </section>
+
+  <!-- Capítulo IV · Céus (sequência cinematográfica em fundo escuro) -->
+  <section class="ceus" aria-labelledby="cap-ceus">
+    <header class="cap-cab revela">
+      <span class="cap-num">IV</span>
+      <h3 id="cap-ceus">Céus</h3>
+      <p>{txt('ceus')}</p>
+      <a class="seta" href={url('serie/ceus/')}>História completa →</a>
+    </header>
+    {P('ceu-em-chamas') && <Foto {...P('ceu-em-chamas')!} class="cinema" claro sizes="100vw" />}
+    <div class="grade g-ceus">
+      {P('fim-de-tarde') && <Foto {...P('fim-de-tarde')!} class="s1" claro sizes="(min-width: 900px) 50vw, 100vw" />}
+      {P('voo') && <Foto {...P('voo')!} class="s2" claro sizes="(min-width: 900px) 28vw, 70vw" />}
+    </div>
+  </section>
+
+  {extras.length > 0 && (
+    <section class="arquivo" aria-labelledby="titulo-arquivo">
+      <header class="cap-cab revela">
+        <span class="cap-num">+</span>
+        <h3 id="titulo-arquivo">Arquivo</h3>
+        <p>Fotografias recentes, ainda sem capítulo.</p>
+      </header>
+      <div class="grade g-arquivo">
+        {extras.map((f) => <Foto {...P(f.id)!} sizes="(min-width: 900px) 33vw, 50vw" />)}
+      </div>
     </section>
   )}
+
+  {total === 0 && (
+    <section class="vazio"><p class="meta">Em produção</p><h2>As primeiras fotografias chegam em breve.</h2></section>
+  )}
+
+  <!-- 06 · Contato -->
+  <section id="contato" class="contato dobra" aria-labelledby="titulo-contato">
+    <span class="mancha" style="right:8%;top:14%"></span>
+    <Marca style="bottom:1.4rem;left:var(--margem)" />
+    <p class="meta revela">Contato</p>
+    <h2 id="titulo-contato" class="revela">Vamos<br />conversar</h2>
+    <div class="contato-grade revela">
+      <p class="convite">Para ensaios, coberturas e projetos a bordo ou em terra, escreva. Respondo pessoalmente.</p>
+      <div class="contato-links">
+        <a class="email" href={`mailto:${SITE.contato.email}`}>{SITE.contato.email}</a>
+        <a class="meta" href={`https://instagram.com/${SITE.contato.instagram}`} target="_blank" rel="noopener">Instagram — @{SITE.contato.instagram} ↗</a>
+      </div>
+    </div>
+  </section>
 </Base>
 
 <style>
-  .capa { padding: clamp(3rem, 10vw, 9rem) var(--margem) clamp(2.5rem, 6vw, 5rem); }
-  .masthead { font-size: clamp(3.4rem, 13.5vw, 15rem); line-height: .86; margin: 1.6rem 0 2rem; font-weight: 300; letter-spacing: -.045em; }
-  .masthead em { font-style: italic; font-weight: 300; padding-left: .4em; }
-  .linha-fina { max-width: 30rem; font-family: var(--serif); font-size: clamp(1.1rem, 2vw, 1.45rem); line-height: 1.4; color: var(--suave); margin-left: auto; }
-  .hero { padding: 0 var(--margem); }
-  .hero :global(.foto-botao) { max-height: 88svh; }
+  .grade, .hero-grade, .manifesto, .destaque, .contato-grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(.8rem, 2vw, 2rem); }
+  .seta { display: inline-block; font: 500 .74rem var(--display); letter-spacing: .2em; text-transform: uppercase; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: .2rem; }
+  .seta:hover { opacity: .65; }
+  .nota { font: italic 400 clamp(1.05rem, 1.6vw, 1.35rem)/1.45 var(--serif); color: var(--suave); margin: 0; align-self: center; }
 
-  .titulo-secao { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0 var(--margem); margin: clamp(5rem, 12vw, 10rem) 0 2.5rem; border-top: 1px solid var(--linha); padding-top: 1.2rem; }
-  .titulo-secao h2 { font-size: clamp(2.4rem, 6vw, 5rem); }
+  /* Apresentação */
+  .hero { position: relative; padding: clamp(2.2rem, 6vw, 4.5rem) var(--margem) clamp(3rem, 7vw, 6rem); }
+  .monumental { display: flex; flex-direction: column; font-size: clamp(4.2rem, 17.5vw, 17rem); font-weight: 700; line-height: .82; letter-spacing: -.02em; margin: 1rem 0 clamp(1.8rem, 4vw, 3rem); }
+  .monumental span:last-child { color: transparent; -webkit-text-stroke: 1.5px var(--carvao); }
+  .hero-grade { align-items: end; row-gap: 2rem; }
+  .hero-texto { grid-column: 1 / span 4; align-self: start; display: grid; gap: 1.6rem; }
+  .visao { font: 400 clamp(1.25rem, 2vw, 1.6rem)/1.35 var(--serif); margin: 0; }
+  .ficha-capa { margin: 0; border-top: 1px solid var(--carvao); }
+  .ficha-capa div { display: flex; justify-content: space-between; padding: .55rem 0; border-bottom: 1px solid var(--linha); }
+  .ficha-capa dt { font: 500 .7rem var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--suave); }
+  .ficha-capa dd { margin: 0; font: 600 .95rem var(--display); letter-spacing: .06em; }
+  .hero :global(.hero-foto) { grid-column: 5 / -1; }
 
-  .mosaico { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(.8rem, 2vw, 2rem); padding: 0 var(--margem); align-items: start; }
-  .mosaico :global(.m0) { grid-column: 1 / span 3; }
-  .mosaico :global(.m1) { grid-column: 5 / span 2; margin-top: 30%; }
-  .mosaico :global(.m2) { grid-column: 2 / span 2; }
-  .mosaico :global(.m3) { grid-column: 4 / span 3; margin-top: 15%; }
-  .mosaico :global(.m4) { grid-column: 1 / span 2; }
-  .mosaico :global(.m5) { grid-column: 3 / span 3; margin-top: 10%; }
+  /* Manifesto */
+  .manifesto { background: var(--carvao); color: var(--bege); padding: clamp(4rem, 10vw, 8rem) var(--margem); align-items: center; row-gap: 3rem; }
+  .manifesto-texto { grid-column: 1 / span 6; }
+  .manifesto .meta { color: var(--areia); }
+  .frase { font: 400 clamp(2rem, 4.4vw, 3.8rem)/1.06 var(--serif); text-transform: none; letter-spacing: -.015em; color: var(--marfim); margin: 1.2rem 0 1.8rem; }
+  .manifesto-texto > p:not(.meta) { max-width: 36rem; }
+  .disponivel { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(217,209,194,.2); }
+  .disponivel a { color: var(--marfim); }
+  .manifesto :global(.manifesto-foto) { grid-column: 8 / span 4; }
 
-  .indice-series ol { list-style: none; margin: 0; padding: 0 var(--margem); }
-  .indice-series li { border-bottom: 1px solid var(--linha); }
-  .indice-series a { display: grid; grid-template-columns: 3rem 1fr auto; grid-template-areas: 'n t q' '. d .'; align-items: baseline; gap: 1rem; padding: 1.4rem 0; text-decoration: none; transition: padding .3s ease, color .3s; }
-  .indice-series a:hover { padding-left: .8rem; color: var(--acento); }
-  .n, .q { font: 500 .7rem var(--sans); letter-spacing: .18em; color: var(--suave); }
-  .n { grid-area: n; } .q { grid-area: q; }
-  .t { grid-area: t; font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; }
-  .d { grid-area: d; color: var(--suave); font-size: .9rem; max-width: 46ch; line-height: 1.5; }
+  /* História em destaque */
+  .destaque { background: var(--bege); padding: clamp(4rem, 9vw, 7rem) var(--margem); row-gap: 2.5rem; align-items: start; }
+  .destaque-cab { grid-column: 1 / span 4; position: sticky; top: 6rem; }
+  .destaque-cab h2 { font-size: clamp(3.4rem, 8vw, 7.5rem); margin: 1rem 0 1.4rem; }
+  .destaque-txt { font-size: 1.1rem; max-width: 24rem; }
+  .diptico { grid-column: 5 / -1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(.8rem, 2vw, 1.8rem); align-items: start; }
+  .diptico :global(.dip-b) { margin-top: 22%; }
 
-  .vazio { padding: 4rem var(--margem); border-top: 1px solid var(--linha); }
-  .vazio h2 { font-size: clamp(2rem, 5vw, 4rem); max-width: 18ch; margin: 1.2rem 0 1.5rem; }
-  .vazio p:last-child { color: var(--suave); }
+  /* Trabalhos */
+  .trabalhos { padding: clamp(4rem, 9vw, 7rem) 0 0; }
+  .trabalhos-cab { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 1rem; padding: 0 var(--margem) 1rem; border-bottom: 1px solid var(--carvao); margin: 0 var(--margem); padding-inline: 0; }
+  .trabalhos-cab h2 { font-size: clamp(3.6rem, 12vw, 11rem); line-height: .8; }
+  .capitulo { padding: clamp(3.5rem, 8vw, 6.5rem) var(--margem) 0; }
+  .cap-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr) auto; align-items: end; gap: .6rem clamp(1rem, 2.5vw, 2.4rem); padding-bottom: 1rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); border-bottom: 1px solid var(--linha); }
+  .cap-num { font: 300 clamp(2.6rem, 5vw, 4.4rem)/.8 var(--display); color: var(--areia); }
+  .cap-cab h3 { font-size: clamp(2.4rem, 6vw, 5rem); }
+  .cap-cab p { margin: 0; color: var(--suave); max-width: 34rem; }
+  .grade { row-gap: clamp(2.5rem, 6vw, 5rem); align-items: start; }
 
-  @media (max-width: 800px) {
-    .masthead em { padding-left: .3em; }
-    .linha-fina { margin-left: 0; }
-    .mosaico { grid-template-columns: 1fr 1fr; }
-    .mosaico :global([class*='m']) { grid-column: auto !important; margin-top: 0 !important; }
-    .mosaico :global(.m0), .mosaico :global(.m3) { grid-column: 1 / -1 !important; }
+  /* Retratos: vertical forte à esquerda, par em escada, respiro para a silhueta */
+  .g-retratos :global(.r1) { grid-column: 1 / span 5; grid-row: 1 / span 2; }
+  .g-retratos :global(.r2) { grid-column: 7 / -1; grid-row: 1; }
+  .g-retratos :global(.r3) { grid-column: 6 / span 5; grid-row: 2; align-self: end; }
+  .g-retratos :global(.r4) { grid-column: 1 / span 8; grid-row: 3; }
+  .g-retratos :global(.r5) { grid-column: 10 / -1; grid-row: 3; align-self: end; }
+  .g-retratos .r-nota { grid-column: 4 / span 6; grid-row: 4; text-align: center; }
+
+  /* Cidade: panorama sangrando, depois duas verticais desencontradas */
+  .cidade :global(.panorama) { margin: 0 calc(var(--margem) * -1) clamp(3rem, 6vw, 5rem); }
+  .cidade :global(.panorama figcaption) { padding-inline: var(--margem); }
+  .g-cidade :global(.c1) { grid-column: 1 / span 4; }
+  .g-cidade .c-nota { grid-column: 5 / span 3; }
+  .g-cidade :global(.c2) { grid-column: 8 / -1; margin-top: 30%; }
+
+  /* Estruturas: vertical, horizontal grande e torre centralizada */
+  .g-estruturas :global(.e1) { grid-column: 1 / span 4; }
+  .g-estruturas :global(.e2) { grid-column: 6 / -1; margin-top: 16%; }
+  .g-estruturas :global(.e3) { grid-column: 4 / span 4; }
+  .g-estruturas .e-nota { grid-column: 9 / span 4; }
+
+  /* Céus: sequência de cinema em fundo escuro */
+  .ceus { background: var(--carvao); color: var(--bege); margin-top: clamp(4rem, 9vw, 7rem); padding: clamp(4rem, 9vw, 7rem) var(--margem); }
+  .ceus .cap-cab { border-color: rgba(217,209,194,.2); }
+  .ceus .cap-cab h3 { color: var(--marfim); }
+  .ceus .cap-cab p { color: var(--areia); }
+  .ceus .cap-num { color: var(--taupe); }
+  .ceus .seta { color: var(--marfim); }
+  .ceus :global(.cinema) { margin: 0 calc(var(--margem) * -1) clamp(3rem, 6vw, 5rem); }
+  .ceus :global(.cinema figcaption) { padding-inline: var(--margem); }
+  .g-ceus :global(.s1) { grid-column: 1 / span 6; margin-top: 10%; }
+  .g-ceus :global(.s2) { grid-column: 9 / span 3; }
+
+  .arquivo { padding: clamp(4rem, 8vw, 6rem) var(--margem) 0; }
+  .g-arquivo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vazio { padding: 4rem var(--margem); }
+
+  /* Contato */
+  .contato { position: relative; padding: clamp(5rem, 11vw, 9rem) var(--margem); }
+  .contato h2 { font-size: clamp(4rem, 15vw, 14rem); line-height: .82; margin: 1rem 0 clamp(2rem, 4vw, 3rem); }
+  .convite { grid-column: 1 / span 5; font: 400 clamp(1.2rem, 1.9vw, 1.5rem)/1.4 var(--serif); }
+  .contato-links { grid-column: 7 / -1; display: grid; gap: 1.2rem; align-content: start; }
+  .email { font: 500 clamp(1.4rem, 3.4vw, 2.8rem)/1.1 var(--display); letter-spacing: .01em; text-decoration: none; border-bottom: 2px solid var(--carvao); padding-bottom: .3rem; overflow-wrap: anywhere; }
+  .email:hover { opacity: .7; }
+  .contato-links .meta { text-decoration: none; color: var(--tinta); }
+
+  @media (max-width: 900px) {
+    .hero-texto, .hero :global(.hero-foto), .manifesto-texto, .destaque-cab, .diptico, .convite, .contato-links { grid-column: 1 / -1; }
+    .hero :global(.hero-foto) { grid-row: 1; margin: 0 calc(var(--margem) * -1); }
+    .hero :global(.hero-foto figcaption) { padding-inline: var(--margem); }
+    .manifesto :global(.manifesto-foto) { grid-column: 3 / -1; }
+    .destaque-cab { position: static; }
+    .cap-cab { grid-template-columns: auto minmax(0, 1fr); }
+    .cap-cab p, .cap-cab .seta { grid-column: 1 / -1; }
+    .grade > :global(*) { grid-row: auto !important; margin-top: 0 !important; }
+    .g-retratos :global(.r1) { grid-column: 1 / span 11; }
+    .g-retratos :global(.r2), .g-retratos :global(.r4) { grid-column: 1 / -1; margin-inline: calc(var(--margem) * -1) !important; }
+    .g-retratos :global(.r2 figcaption), .g-retratos :global(.r4 figcaption) { padding-inline: var(--margem); }
+    .g-retratos :global(.r3) { grid-column: 3 / -1; }
+    .g-retratos .r-nota { grid-column: 1 / span 10; text-align: left; }
+    .g-retratos :global(.r5) { grid-column: 5 / -1; }
+    .g-cidade :global(.c1) { grid-column: 1 / span 10; }
+    .g-cidade .c-nota { grid-column: 3 / -1; }
+    .g-cidade :global(.c2) { grid-column: 3 / -1; }
+    .g-estruturas :global(.e1) { grid-column: 1 / span 10; }
+    .g-estruturas :global(.e2) { grid-column: 1 / -1; margin-inline: calc(var(--margem) * -1) !important; }
+    .g-estruturas :global(.e2 figcaption) { padding-inline: var(--margem); }
+    .g-estruturas :global(.e3) { grid-column: 4 / -1; }
+    .g-estruturas .e-nota { grid-column: 1 / span 10; }
+    .g-ceus :global(.s1) { grid-column: 1 / -1; }
+    .g-ceus :global(.s2) { grid-column: 4 / -1; }
+    .g-arquivo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
