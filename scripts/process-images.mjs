@@ -5,14 +5,17 @@
  * Lê as fotos editadas em ./fotos (JPG, PNG, WEBP ou AVIF), converte para .webp
  * em várias larguras (srcset) e grava autoria e copyright nos metadados EXIF + XMP.
  *
- *   fotos/foto.jpg              → série "Seleção"
- *   fotos/nome-da-serie/a.jpg   → série "Nome da serie"
+ *   fotos/foto.jpg                  → série "Seleção"
+ *   fotos/01-nome-da-serie/02-a.jpg → série "Nome da serie" (o número só define a ordem)
+ *   fotos/*.zip                     → extraído no build com a mesma estrutura de pastas
  *
  * Saída: public/img/<serie>/<foto>-<largura>.webp  +  src/data/photos.json
  * Nenhuma marca d'água é aplicada nas imagens.
  */
-import { readdir, mkdir, stat, writeFile, rm } from 'node:fs/promises';
-import { join, extname, basename, relative } from 'node:path';
+import { readdir, mkdir, stat, writeFile, rm, mkdtemp, readFile } from 'node:fs/promises';
+import { join, extname, basename } from 'node:path';
+import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
 import sharp from 'sharp';
 
 const RAIZ = new URL('..', import.meta.url).pathname;
@@ -27,11 +30,15 @@ const QUALIDADE = 85;
 const ACEITAS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
 const SERIE_RAIZ = { slug: 'selecao', titulo: 'Seleção' };
 
+const semOrdem = (s) => s.replace(/^\d+[-_ .]+/, '');
+
 const slugify = (s) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'foto';
 
+let TITULOS = {};
 const tituloDe = (nome) => {
+  if (TITULOS[slugify(nome)]) return TITULOS[slugify(nome)];
   const base = nome.replace(/[-_]+/g, ' ').trim();
   // Nomes automáticos de câmera/celular não viram título
   if (/^(img|dsc|dscf|pxl|photo|foto|image|wp|screenshot)?\s?\d[\d\s]*$/i.test(base)) return '';
@@ -63,30 +70,50 @@ async function listar(dir) {
 }
 
 async function main() {
+  try { TITULOS = JSON.parse(await readFile(join(ORIGEM, 'titulos.json'), 'utf8')); } catch { TITULOS = {}; }
   await rm(DESTINO, { recursive: true, force: true });
   await mkdir(DESTINO, { recursive: true });
 
-  const grupos = new Map(); // slug → { slug, titulo, arquivos: [] }
+  // Pacotes .zip enviados para fotos/ são extraídos numa pasta temporária (nunca versionada)
+  const raizes = [ORIGEM];
   for (const e of await listar(ORIGEM)) {
-    if (e.isFile() && ACEITAS.has(extname(e.name).toLowerCase())) {
-      if (!grupos.has(SERIE_RAIZ.slug)) grupos.set(SERIE_RAIZ.slug, { ...SERIE_RAIZ, arquivos: [] });
-      grupos.get(SERIE_RAIZ.slug).arquivos.push(join(ORIGEM, e.name));
-    } else if (e.isDirectory() && !e.name.startsWith('.')) {
-      const arquivos = (await listar(join(ORIGEM, e.name)))
-        .filter((f) => f.isFile() && ACEITAS.has(extname(f.name).toLowerCase()))
-        .map((f) => join(ORIGEM, e.name, f.name));
-      if (arquivos.length) grupos.set(slugify(e.name), { slug: slugify(e.name), titulo: tituloDe(e.name) || e.name, arquivos });
+    if (e.isFile() && extname(e.name).toLowerCase() === '.zip') {
+      const tmp = await mkdtemp(join(tmpdir(), 'fotos-'));
+      execFileSync('unzip', ['-q', '-o', join(ORIGEM, e.name), '-d', tmp]);
+      raizes.push(tmp);
+      console.log(`  ↳ pacote ${e.name} extraído`);
+    }
+  }
+
+  const grupos = new Map(); // slug → { ordem, slug, titulo, arquivos: [] }
+  const adicionar = (ordem, slug, titulo, arq) => {
+    if (!grupos.has(slug)) grupos.set(slug, { ordem, slug, titulo, arquivos: [] });
+    grupos.get(slug).arquivos.push(arq);
+  };
+  for (const raiz of raizes) {
+    for (const e of await listar(raiz)) {
+      if (e.isFile() && ACEITAS.has(extname(e.name).toLowerCase())) {
+        adicionar('zzz', SERIE_RAIZ.slug, SERIE_RAIZ.titulo, join(raiz, e.name));
+      } else if (e.isDirectory() && !e.name.startsWith('.') && !e.name.startsWith('__')) {
+        const nomeSerie = semOrdem(e.name);
+        for (const f of await listar(join(raiz, e.name))) {
+          if (f.isFile() && ACEITAS.has(extname(f.name).toLowerCase())) {
+            adicionar(e.name, slugify(nomeSerie), tituloDe(nomeSerie) || nomeSerie, join(raiz, e.name, f.name));
+          }
+        }
+      }
     }
   }
 
   let bytesOrigem = 0, bytesSaida = 0;
   const series = [];
-  for (const g of grupos.values()) {
-    g.arquivos.sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+  const ordenados = [...grupos.values()].sort((a, b) => a.ordem.localeCompare(b.ordem, 'pt-BR', { numeric: true }));
+  for (const g of ordenados) {
+    g.arquivos.sort((a, b) => basename(a).localeCompare(basename(b), 'pt-BR', { numeric: true }));
     await mkdir(join(DESTINO, g.slug), { recursive: true });
     const fotos = [];
     for (const arq of g.arquivos) {
-      const nome = basename(arq, extname(arq));
+      const nome = semOrdem(basename(arq, extname(arq)));
       const id = slugify(nome);
       const titulo = tituloDe(nome);
       const tituloMeta = titulo ? `${g.titulo} — ${titulo}` : g.titulo;
@@ -117,7 +144,7 @@ async function main() {
         cor: `rgb(${dominant.r},${dominant.g},${dominant.b})`,
         src,
       });
-      console.log(`  ✓ ${relative(RAIZ, arq)} → ${larguras.length} tamanhos`);
+      console.log(`  ✓ ${g.slug}/${basename(arq)} → ${larguras.length} tamanhos`);
     }
     series.push({ slug: g.slug, titulo: g.titulo, fotos });
   }

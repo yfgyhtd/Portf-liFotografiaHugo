@@ -1,3 +1,5 @@
+import titulos from '../fotos/titulos.json';
+
 /**
  * Dados do site — edite aqui para trocar textos e contatos.
  */
@@ -10,6 +12,18 @@ export const SITE = {
     'Estou construindo meu portfólio e aberto a ensaios, parcerias e projetos que me desafiem a crescer.',
   ],
   copyright: '© 2026 Hugo Nascimento. Todos os direitos reservados.',
+  /** Foto de abertura da capa (nome do arquivo, sem número e sem extensão). */
+  destaque: 'plataforma-ao-entardecer',
+  /** Texto de abertura de cada série (chave = nome da pasta, sem número). */
+  series: {
+    retratos: 'Pessoas no seu próprio ritmo: luz natural, enquadramentos próximos e o momento em que a pose se desfaz.',
+    'sala-de-jazz': 'Um díptico em vermelho: dois retratos no mesmo cenário, sobre música, pausa e escuta.',
+    cidade: 'O cotidiano em trânsito. Plataformas, terminais e placas iluminados pela luz baixa do fim de tarde.',
+    estruturas: 'Linhas, malhas e torres. A geometria que sustenta a cidade, vista de baixo para cima.',
+    ceus: 'O que acontece acima dos prédios: nuvens, cor e o instante em que a luz muda.',
+  } as Record<string, string>,
+  /** Títulos com acento: edite fotos/titulos.json (nomes de arquivo não levam acento). */
+  titulos: titulos as Record<string, string>,
   contato: {
     whatsapp: '5511966403456',
     whatsappExibicao: '(11) 96640-3456',

@@ -15,6 +15,15 @@ export interface Serie {
 }
 
 import dados from './photos.json';
+import { SITE } from '../site.config';
 
-export const series: Serie[] = (dados as { series: Serie[] }).series;
+const T = SITE.titulos;
+export const series: Serie[] = (dados as { series: Serie[] }).series.map((s) => ({
+  ...s,
+  titulo: T[s.slug] ?? s.titulo,
+  fotos: s.fotos.map((f) => {
+    const titulo = T[f.id] ?? f.titulo;
+    return { ...f, titulo, alt: titulo ? `${titulo} — fotografia de ${SITE.nome}` : f.alt };
+  }),
+}));
 export const todasAsFotos: Foto[] = series.flatMap((s) => s.fotos);
