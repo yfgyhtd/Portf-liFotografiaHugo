@@ -1,0 +1,26 @@
+{
+  "name": "portfolio-hugo-nascimento",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "images": "node scripts/process-images.mjs",
+    "dev": "npm run images && astro dev",
+    "build": "npm run images && astro check && astro build",
+    "preview": "astro preview",
+    "verify:metadata": "node scripts/verify-metadata.mjs"
+  },
+  "dependencies": {
+    "astro": "7.5.1",
+    "@fontsource-variable/fraunces": "5.3.2",
+    "@fontsource-variable/inter": "5.3.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "sharp": "0.35.6",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

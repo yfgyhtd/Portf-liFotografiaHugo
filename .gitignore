@@ -1,0 +1,56 @@
+# Dependências e build
+node_modules/
+dist/
+.astro/
+
+# Imagens geradas automaticamente no build (não versionar)
+public/img/
+src/data/photos.json
+
+# Originais pesados / brutos — nunca versionar
+*.raw
+*.RAW
+*.cr2
+*.CR2
+*.cr3
+*.CR3
+*.nef
+*.NEF
+*.arw
+*.ARW
+*.dng
+*.DNG
+*.psd
+*.PSD
+*.tif
+*.tiff
+*.TIF
+*.TIFF
+
+# Segredos e credenciais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+.npmrc
+.mcp.json
+mcp*.json
+credentials*.json
+secrets*
+
+# Sistema / editores / temporários
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+npm-debug.log*
+*.tmp
+*.swp
+.cache/
+.obsidian/
