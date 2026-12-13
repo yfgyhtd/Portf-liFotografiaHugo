@@ -1,0 +1,51 @@
+---
+/**
+ * Grade editorial com ritmo de revista: alterna página inteira, pares
+ * assimétricos e imagens isoladas com respiro, respeitando retrato/paisagem.
+ */
+import Foto from './Foto.astro';
+import type { Foto as TFoto } from '../data/types';
+
+interface Props { fotos: TFoto[]; inicio?: number; }
+const { fotos, inicio = 0 } = Astro.props;
+
+const padrao = ['inteira', 'par-a', 'par-b', 'isolada-centro', 'isolada-direita', 'par-b', 'par-a', 'isolada-esquerda'];
+const layout = fotos.map((f, i) => {
+  const retrato = f.altura > f.largura * 1.05;
+  let tipo = padrao[i % padrao.length]!;
+  if (retrato && tipo === 'inteira') tipo = 'isolada-centro';
+  return { f, tipo, retrato };
+});
+const sizes: Record<string, string> = {
+  inteira: '100vw',
+  'par-a': '(min-width: 800px) 58vw, 100vw',
+  'par-b': '(min-width: 800px) 40vw, 100vw',
+  'isolada-centro': '(min-width: 800px) 50vw, 100vw',
+  'isolada-direita': '(min-width: 800px) 58vw, 100vw',
+  'isolada-esquerda': '(min-width: 800px) 58vw, 100vw',
+};
+---
+<div class="editorial">
+  {layout.map(({ f, tipo, retrato }, i) => (
+    <Foto foto={f} class:list={[tipo, { retrato }]} sizes={sizes[tipo]} indice={inicio + i} />
+  ))}
+</div>
+
+<style>
+  .editorial { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: clamp(.8rem, 2vw, 2rem); row-gap: clamp(3rem, 8vw, 8rem); padding: 0 var(--margem); }
+  .editorial > :global(.inteira) { grid-column: 1 / -1; }
+  .editorial > :global(.par-a) { grid-column: 1 / span 7; }
+  .editorial > :global(.par-b) { grid-column: 9 / span 4; align-self: end; }
+  .editorial > :global(.par-a + .par-b) { margin-bottom: 12%; }
+  .editorial > :global(.par-b + .par-a) { margin-top: 0; }
+  .editorial > :global(.isolada-centro) { grid-column: 4 / span 6; }
+  .editorial > :global(.isolada-direita) { grid-column: 5 / span 8; }
+  .editorial > :global(.isolada-esquerda) { grid-column: 1 / span 7; }
+  .editorial > :global(.retrato.isolada-direita), .editorial > :global(.retrato.isolada-esquerda) { grid-column-end: span 5; }
+  .editorial > :global(.retrato.par-a) { grid-column: 2 / span 5; }
+  @media (max-width: 800px) {
+    .editorial { row-gap: 2.5rem; }
+    .editorial > :global(*) { grid-column: 1 / -1 !important; margin: 0 !important; }
+    .editorial > :global(.par-b), .editorial > :global(.retrato) { grid-column: 2 / -2 !important; }
+  }
+</style>
