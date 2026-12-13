@@ -1,0 +1,50 @@
+:root {
+  --papel: #f3efe8;
+  --tinta: #151413;
+  --suave: #77716a;
+  --linha: rgba(21, 20, 19, .14);
+  --acento: #a4442a;
+  --serif: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --margem: clamp(1.25rem, 5vw, 5rem);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--papel); color: var(--tinta); font: 400 1rem/1.7 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: inherit; }
+img { max-width: 100%; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 350; line-height: 1; margin: 0; font-variation-settings: 'opsz' 144, 'SOFT' 50; letter-spacing: -.02em; }
+p { margin: 0 0 1.1em; }
+
+.pular { position: absolute; left: -999px; top: 0; background: var(--tinta); color: var(--papel); padding: .6rem 1rem; z-index: 200; }
+.pular:focus { left: 1rem; top: 1rem; }
+
+/* Rótulo editorial (kicker) */
+.rotulo { font: 500 .68rem/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--suave); }
+.rotulo strong { color: var(--acento); font-weight: 500; }
+
+/* Cabeçalho */
+.cabecalho { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1.4rem var(--margem); border-bottom: 1px solid var(--linha); }
+.logo { font-family: var(--serif); font-size: 1.15rem; text-decoration: none; letter-spacing: -.01em; }
+.cabecalho nav { display: flex; gap: clamp(1rem, 3vw, 2.4rem); }
+.cabecalho nav a { font: 500 .7rem var(--sans); letter-spacing: .2em; text-transform: uppercase; text-decoration: none; color: var(--suave); transition: color .2s; }
+.cabecalho nav a:hover, .cabecalho nav a[aria-current='page'] { color: var(--tinta); }
+.cabecalho nav a[aria-current='page'] { text-decoration: underline; text-underline-offset: .5em; text-decoration-thickness: 1px; }
+
+/* Rodapé */
+.rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 2rem var(--margem); border-top: 1px solid var(--linha); font: 400 .72rem var(--sans); letter-spacing: .06em; color: var(--suave); margin-top: 6rem; }
+.rodape a { text-decoration: none; }
+.rodape a:hover { color: var(--tinta); }
+
+/* Animação de entrada nas seções */
+@media (prefers-reduced-motion: no-preference) {
+  .surge { animation: surge .9s cubic-bezier(.2,.7,.2,1) both; }
+  .surge-2 { animation-delay: .12s; }
+  .surge-3 { animation-delay: .24s; }
+  @keyframes surge { from { opacity: 0; transform: translateY(18px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

@@ -1,0 +1,60 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+import Lightbox from '../components/Lightbox.astro';
+import { SITE, url } from '../site.config';
+
+interface Props {
+  titulo?: string;
+  descricao?: string;
+  imagem?: string | undefined;
+}
+const { titulo, descricao = SITE.bio, imagem } = Astro.props;
+const tituloCompleto = titulo ? `${titulo} — ${SITE.nome}` : SITE.titulo;
+const caminho = Astro.url.pathname;
+const ativo = (p: string) => (p === '' ? caminho === url('') : caminho.startsWith(url(p)));
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descricao} />
+    <meta name="author" content={SITE.nome} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:type" content="website" />
+    {imagem && <meta property="og:image" content={new URL(url(imagem), Astro.site).href} />}
+    <link rel="canonical" href={new URL(caminho, Astro.site).href} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <meta name="theme-color" content="#f3efe8" />
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <header class="cabecalho">
+      <a href={url('')} class="logo" transition:name="logo">Hugo Nascimento</a>
+      <nav aria-label="Principal">
+        <a href={url('')} aria-current={ativo('') ? 'page' : undefined}>Capa</a>
+        <a href={url('series/')} aria-current={ativo('series') || ativo('serie') ? 'page' : undefined}>Séries</a>
+        <a href={url('sobre/')} aria-current={ativo('sobre') ? 'page' : undefined}>Sobre</a>
+      </nav>
+    </header>
+
+    <main id="conteudo">
+      <slot />
+    </main>
+
+    <footer class="rodape">
+      <span>{SITE.copyright}</span>
+      <span>
+        <a href={`https://instagram.com/${SITE.contato.instagram}`} target="_blank" rel="noopener">Instagram</a>
+        · <a href={`mailto:${SITE.contato.email}`}>E-mail</a>
+      </span>
+    </footer>
+    <Lightbox />
+  </body>
+</html>
