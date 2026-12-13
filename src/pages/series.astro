@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import { series } from '../data/types';
+import { url } from '../site.config';
+---
+<Base titulo="Séries" descricao="Séries e ensaios fotográficos de Hugo Nascimento.">
+  <header class="abertura">
+    <p class="rotulo surge">Sumário</p>
+    <h1 class="surge surge-2">Séries</h1>
+  </header>
+
+  {series.length === 0 && <p class="vazio">As séries serão publicadas em breve.</p>}
+
+  <div class="lista">
+    {series.map((s, i) => {
+      const capa = s.fotos[0]!;
+      return (
+        <a class="serie" href={url(`serie/${s.slug}/`)}>
+          <div class="capa-serie" data-sem-lightbox>
+            <img
+              src={url(capa.src['1280'] ?? Object.values(capa.src)[0] ?? '')}
+              width={capa.largura} height={capa.altura} alt={capa.alt}
+              loading={i < 2 ? 'eager' : 'lazy'} decoding="async" style={`background:${capa.cor}`}
+            />
+          </div>
+          <p class="rotulo">{String(i + 1).padStart(2, '0')} · {s.fotos.length} {s.fotos.length === 1 ? 'foto' : 'fotos'}</p>
+          <h2 transition:name={`serie-${s.slug}`}>{s.titulo}</h2>
+        </a>
+      );
+    })}
+  </div>
+</Base>
+
+<style>
+  .abertura { padding: clamp(3rem, 8vw, 7rem) var(--margem) 3rem; }
+  .abertura h1 { font-size: clamp(3.5rem, 12vw, 10rem); font-weight: 300; margin-top: 1rem; }
+  .vazio { padding: 0 var(--margem); color: var(--suave); }
+  .lista { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(2.5rem, 6vw, 6rem) clamp(1rem, 3vw, 3rem); padding: 0 var(--margem); }
+  .serie { text-decoration: none; display: block; }
+  .serie:nth-child(even) { margin-top: 18%; }
+  .capa-serie { aspect-ratio: 4 / 5; overflow: hidden; margin-bottom: 1.2rem; }
+  .capa-serie img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s cubic-bezier(.2,.7,.2,1); }
+  .serie:hover img { transform: scale(1.03); }
+  .serie h2 { font-size: clamp(1.8rem, 4vw, 3.2rem); margin-top: .6rem; }
+  .serie:hover h2 { color: var(--acento); }
+  @media (max-width: 700px) { .lista { grid-template-columns: 1fr; } .serie:nth-child(even) { margin-top: 0; } }
+  @media (prefers-reduced-motion: reduce) { .capa-serie img { transition: none; } }
+</style>

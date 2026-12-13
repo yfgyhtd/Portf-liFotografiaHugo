@@ -1,0 +1,102 @@
+---
+import Base from '../layouts/Base.astro';
+import Foto from '../components/Foto.astro';
+import { series, todasAsFotos } from '../data/types';
+import { SITE, url } from '../site.config';
+
+const destaque = [...todasAsFotos].sort((a, b) => b.largura / b.altura - a.largura / a.altura)[0];
+const outras = todasAsFotos.filter((f) => f !== destaque).slice(0, 6);
+const ano = new Date().getFullYear();
+---
+<Base imagem={destaque ? destaque.src['1280'] ?? Object.values(destaque.src)[0] : undefined}>
+  <section class="capa">
+    <p class="rotulo surge">Portfólio <strong>·</strong> Edição {ano}</p>
+    <h1 class="masthead surge surge-2">Hugo<br /><em>Nascimento</em></h1>
+    <p class="linha-fina surge surge-3">{SITE.bio}</p>
+  </section>
+
+  {destaque ? (
+    <>
+      <section class="hero">
+        <Foto foto={destaque} prioridade sizes="100vw" indice={0} />
+      </section>
+
+      {outras.length > 0 && (
+        <section class="selecao">
+          <header class="titulo-secao">
+            <p class="rotulo">Nesta edição</p>
+            <h2>Seleção</h2>
+          </header>
+          <div class="mosaico">
+            {outras.map((f, i) => (
+              <Foto foto={f} class={`m${i}`} sizes="(min-width: 800px) 33vw, 50vw" indice={i + 1} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="indice-series">
+        <header class="titulo-secao">
+          <p class="rotulo">Sumário</p>
+          <h2>Séries</h2>
+        </header>
+        <ol>
+          {series.map((s, i) => (
+            <li>
+              <a href={url(`serie/${s.slug}/`)}>
+                <span class="n">{String(i + 1).padStart(2, '0')}</span>
+                <span class="t" transition:name={`serie-${s.slug}`}>{s.titulo}</span>
+                <span class="q">{s.fotos.length} {s.fotos.length === 1 ? 'foto' : 'fotos'}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  ) : (
+    <section class="vazio">
+      <p class="rotulo">Em produção</p>
+      <h2>As primeiras fotografias chegam em breve.</h2>
+      <p>Enquanto isso, fale comigo: <a href={`mailto:${SITE.contato.email}`}>{SITE.contato.email}</a></p>
+    </section>
+  )}
+</Base>
+
+<style>
+  .capa { padding: clamp(3rem, 10vw, 9rem) var(--margem) clamp(2.5rem, 6vw, 5rem); }
+  .masthead { font-size: clamp(3.4rem, 13.5vw, 15rem); line-height: .86; margin: 1.6rem 0 2rem; font-weight: 300; letter-spacing: -.045em; }
+  .masthead em { font-style: italic; font-weight: 300; padding-left: .4em; }
+  .linha-fina { max-width: 30rem; font-family: var(--serif); font-size: clamp(1.1rem, 2vw, 1.45rem); line-height: 1.4; color: var(--suave); margin-left: auto; }
+  .hero { padding: 0 var(--margem); }
+  .hero :global(.foto-botao) { max-height: 88svh; }
+
+  .titulo-secao { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0 var(--margem); margin: clamp(5rem, 12vw, 10rem) 0 2.5rem; border-top: 1px solid var(--linha); padding-top: 1.2rem; }
+  .titulo-secao h2 { font-size: clamp(2.4rem, 6vw, 5rem); }
+
+  .mosaico { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(.8rem, 2vw, 2rem); padding: 0 var(--margem); align-items: start; }
+  .mosaico :global(.m0) { grid-column: 1 / span 3; }
+  .mosaico :global(.m1) { grid-column: 5 / span 2; margin-top: 30%; }
+  .mosaico :global(.m2) { grid-column: 2 / span 2; }
+  .mosaico :global(.m3) { grid-column: 4 / span 3; margin-top: 15%; }
+  .mosaico :global(.m4) { grid-column: 1 / span 2; }
+  .mosaico :global(.m5) { grid-column: 3 / span 3; margin-top: 10%; }
+
+  .indice-series ol { list-style: none; margin: 0; padding: 0 var(--margem); }
+  .indice-series li { border-bottom: 1px solid var(--linha); }
+  .indice-series a { display: grid; grid-template-columns: 3rem 1fr auto; align-items: baseline; gap: 1rem; padding: 1.4rem 0; text-decoration: none; transition: padding .3s ease, color .3s; }
+  .indice-series a:hover { padding-left: .8rem; color: var(--acento); }
+  .n, .q { font: 500 .7rem var(--sans); letter-spacing: .18em; color: var(--suave); }
+  .t { font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; }
+
+  .vazio { padding: 4rem var(--margem); border-top: 1px solid var(--linha); }
+  .vazio h2 { font-size: clamp(2rem, 5vw, 4rem); max-width: 18ch; margin: 1.2rem 0 1.5rem; }
+  .vazio p:last-child { color: var(--suave); }
+
+  @media (max-width: 800px) {
+    .masthead em { padding-left: .3em; }
+    .linha-fina { margin-left: 0; }
+    .mosaico { grid-template-columns: 1fr 1fr; }
+    .mosaico :global([class*='m']) { grid-column: auto !important; margin-top: 0 !important; }
+    .mosaico :global(.m0), .mosaico :global(.m3) { grid-column: 1 / -1 !important; }
+  }
+</style>
