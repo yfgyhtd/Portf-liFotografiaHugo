@@ -17,7 +17,7 @@ const c = SITE.contato;
     <dl class="ficha">
       <div><dt>Fotografia</dt><dd>{SITE.nome}</dd></div>
       <div><dt>Disponível para</dt><dd>Ensaios, retratos, eventos e parcerias</dd></div>
-      <div><dt>WhatsApp</dt><dd><a href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noopener">{c.whatsappExibicao}</a></dd></div>
+      {c.whatsapp && <div><dt>WhatsApp</dt><dd><a href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noopener">{c.whatsappExibicao}</a></dd></div>}
       <div><dt>Instagram</dt><dd><a href={`https://instagram.com/${c.instagram}`} target="_blank" rel="noopener">@{c.instagram}</a></dd></div>
       <div><dt>E-mail</dt><dd><a href={`mailto:${c.email}`}>{c.email}</a></dd></div>
       <div><dt>Direitos</dt><dd>Todas as imagens são protegidas por direitos autorais. Para uso, entre em contato.</dd></div>

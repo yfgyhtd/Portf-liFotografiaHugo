@@ -25,10 +25,11 @@ export const SITE = {
   /** Títulos com acento: edite fotos/titulos.json (nomes de arquivo não levam acento). */
   titulos: titulos as Record<string, string>,
   contato: {
-    whatsapp: '5511966403456',
-    whatsappExibicao: '(11) 96640-3456',
+    /** WhatsApp profissional: preencha (ex.: '5511999999999' e '(11) 99999-9999') para voltar a aparecer. */
+    whatsapp: '',
+    whatsappExibicao: '',
     instagram: 'hugobarbozaaa',
-    email: 'hugobarboza834@gmail.com',
+    email: 'hugo@valleor.com',
   },
 } as const;
 
