@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { series } from '../data/types';
-import { url } from '../site.config';
+import { SITE, url } from '../site.config';
 ---
 <Base titulo="Séries" descricao="Séries e ensaios fotográficos de Hugo Nascimento.">
   <header class="abertura">
@@ -25,6 +25,7 @@ import { url } from '../site.config';
           </div>
           <p class="rotulo">{String(i + 1).padStart(2, '0')} · {s.fotos.length} {s.fotos.length === 1 ? 'foto' : 'fotos'}</p>
           <h2 transition:name={`serie-${s.slug}`}>{s.titulo}</h2>
+          {SITE.series[s.slug] && <p class="desc">{SITE.series[s.slug]}</p>}
         </a>
       );
     })}
@@ -43,6 +44,7 @@ import { url } from '../site.config';
   .serie:hover img { transform: scale(1.03); }
   .serie h2 { font-size: clamp(1.8rem, 4vw, 3.2rem); margin-top: .6rem; }
   .serie:hover h2 { color: var(--acento); }
+  .desc { color: var(--suave); font-size: .92rem; max-width: 42ch; margin-top: .8rem; line-height: 1.55; }
   @media (max-width: 700px) { .lista { grid-template-columns: 1fr; } .serie:nth-child(even) { margin-top: 0; } }
   @media (prefers-reduced-motion: reduce) { .capa-serie img { transition: none; } }
 </style>

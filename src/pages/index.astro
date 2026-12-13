@@ -4,8 +4,15 @@ import Foto from '../components/Foto.astro';
 import { series, todasAsFotos } from '../data/types';
 import { SITE, url } from '../site.config';
 
-const destaque = [...todasAsFotos].sort((a, b) => b.largura / b.altura - a.largura / a.altura)[0];
-const outras = todasAsFotos.filter((f) => f !== destaque).slice(0, 6);
+const destaque =
+  todasAsFotos.find((f) => f.id === SITE.destaque) ??
+  [...todasAsFotos].sort((a, b) => b.largura / b.altura - a.largura / a.altura)[0];
+// Seleção: as primeiras fotos de cada série, alternando entre elas
+const filas = series.map((s) => s.fotos.filter((f) => f !== destaque));
+const outras: typeof todasAsFotos = [];
+for (let i = 0; outras.length < 6 && filas.some((q) => q.length > i); i++) {
+  for (const q of filas) if (q[i] && outras.length < 6) outras.push(q[i]!);
+}
 const ano = new Date().getFullYear();
 ---
 <Base imagem={destaque ? destaque.src['1280'] ?? Object.values(destaque.src)[0] : undefined}>
@@ -46,6 +53,7 @@ const ano = new Date().getFullYear();
               <a href={url(`serie/${s.slug}/`)}>
                 <span class="n">{String(i + 1).padStart(2, '0')}</span>
                 <span class="t" transition:name={`serie-${s.slug}`}>{s.titulo}</span>
+                {SITE.series[s.slug] && <span class="d">{SITE.series[s.slug]}</span>}
                 <span class="q">{s.fotos.length} {s.fotos.length === 1 ? 'foto' : 'fotos'}</span>
               </a>
             </li>
@@ -83,10 +91,12 @@ const ano = new Date().getFullYear();
 
   .indice-series ol { list-style: none; margin: 0; padding: 0 var(--margem); }
   .indice-series li { border-bottom: 1px solid var(--linha); }
-  .indice-series a { display: grid; grid-template-columns: 3rem 1fr auto; align-items: baseline; gap: 1rem; padding: 1.4rem 0; text-decoration: none; transition: padding .3s ease, color .3s; }
+  .indice-series a { display: grid; grid-template-columns: 3rem 1fr auto; grid-template-areas: 'n t q' '. d .'; align-items: baseline; gap: 1rem; padding: 1.4rem 0; text-decoration: none; transition: padding .3s ease, color .3s; }
   .indice-series a:hover { padding-left: .8rem; color: var(--acento); }
   .n, .q { font: 500 .7rem var(--sans); letter-spacing: .18em; color: var(--suave); }
-  .t { font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; }
+  .n { grid-area: n; } .q { grid-area: q; }
+  .t { grid-area: t; font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; }
+  .d { grid-area: d; color: var(--suave); font-size: .9rem; max-width: 46ch; line-height: 1.5; }
 
   .vazio { padding: 4rem var(--margem); border-top: 1px solid var(--linha); }
   .vazio h2 { font-size: clamp(2rem, 5vw, 4rem); max-width: 18ch; margin: 1.2rem 0 1.5rem; }

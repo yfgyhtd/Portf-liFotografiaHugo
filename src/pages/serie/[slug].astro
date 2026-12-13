@@ -3,7 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import Base from '../../layouts/Base.astro';
 import Editorial from '../../components/Editorial.astro';
 import { series, type Serie } from '../../data/types';
-import { url } from '../../site.config';
+import { SITE, url } from '../../site.config';
 
 export const getStaticPaths = (() =>
   series.map((s, i) => ({
@@ -19,6 +19,7 @@ const capa = serie.fotos[0];
   <header class="abertura">
     <p class="rotulo surge">Série {String(numero).padStart(2, '0')} <strong>·</strong> {serie.fotos.length} {serie.fotos.length === 1 ? 'fotografia' : 'fotografias'}</p>
     <h1 transition:name={`serie-${serie.slug}`}>{serie.titulo}</h1>
+    {SITE.series[serie.slug] && <p class="intro surge surge-3">{SITE.series[serie.slug]}</p>}
     <p class="credito surge surge-3">Fotografia: Hugo Nascimento</p>
   </header>
 
@@ -34,10 +35,11 @@ const capa = serie.fotos[0];
   .abertura { padding: clamp(3rem, 9vw, 8rem) var(--margem) clamp(3rem, 7vw, 6rem); display: grid; grid-template-columns: repeat(12, 1fr); }
   .abertura > * { grid-column: 1 / -1; }
   .abertura h1 { font-size: clamp(3.2rem, 11vw, 9.5rem); font-weight: 300; margin: 1.2rem 0 1.8rem; font-style: italic; }
+  .intro { grid-column: 1 / span 7; font-family: var(--serif); font-size: clamp(1.15rem, 2vw, 1.5rem); line-height: 1.45; color: var(--suave); margin-bottom: 2rem; }
   .credito { grid-column: 8 / -1; font: 400 .78rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--suave); border-top: 1px solid var(--linha); padding-top: .8rem; }
   .paginacao { display: flex; justify-content: space-between; gap: 2rem; padding: 0 var(--margem); margin-top: clamp(5rem, 12vw, 10rem); border-top: 1px solid var(--linha); padding-top: 1.5rem; }
   .paginacao a { text-decoration: none; font-family: var(--serif); font-size: clamp(1.4rem, 3vw, 2.2rem); display: flex; flex-direction: column; gap: .6rem; }
   .paginacao a:hover { color: var(--acento); }
   .paginacao .dir { text-align: right; align-items: flex-end; }
-  @media (max-width: 800px) { .credito { grid-column: 1 / -1; } }
+  @media (max-width: 800px) { .credito, .intro { grid-column: 1 / -1; } }
 </style>
