@@ -10,22 +10,29 @@ interface Props {
   prioridade?: boolean;
   /** Índice dentro da galeria da página, para o lightbox. */
   indice?: number | undefined;
+  /** Número editorial (Nº 01, Nº 02...). */
+  numero?: number | undefined;
+  /** Nome da série, mostrado na legenda. */
+  serie?: string | undefined;
+  /** Legenda clara para fotos em fundo escuro. */
+  claro?: boolean;
   class?: string | undefined;
 }
 
-const { foto, sizes = '100vw', prioridade = false, indice, class: classe } = Astro.props;
+const { foto, sizes = '100vw', prioridade = false, indice, numero, serie, claro = false, class: classe } = Astro.props;
 const larguras = Object.keys(foto.src).map(Number).sort((a, b) => a - b);
 const srcset = larguras.map((w) => `${url(foto.src[String(w)] ?? '')} ${w}w`).join(', ');
 const maior = larguras[larguras.length - 1] ?? 0;
 const media = larguras.find((w) => w >= 1280) ?? maior;
+const n = numero !== undefined ? String(numero).padStart(2, '0') : undefined;
 ---
-<figure class:list={['foto', classe]} style={`--cor:${foto.cor};--ratio:${foto.largura}/${foto.altura}`}>
+<figure class:list={['foto', classe, { claro, revela: !prioridade }]} style={`--cor:${foto.cor};--ratio:${foto.largura}/${foto.altura}`}>
   <button
     type="button"
     class="foto-botao"
     data-lightbox={indice}
     data-full={url(foto.src[String(maior)] ?? '')}
-    data-legenda={foto.titulo}
+    data-legenda={[n && `Nº ${n}`, foto.titulo].filter(Boolean).join(' — ')}
     aria-label={`Ampliar: ${foto.alt}`}
   >
     <img
@@ -41,16 +48,27 @@ const media = larguras.find((w) => w >= 1280) ?? maior;
       onload="this.classList.add('carregada')"
     />
   </button>
-  {foto.titulo && <figcaption>{foto.titulo}</figcaption>}
+  {(n || foto.titulo) && (
+    <figcaption>
+      {n && <span class="num">Nº {n}</span>}
+      {foto.titulo && <span class="tit">{foto.titulo}</span>}
+      {serie && <span class="ser">{serie}</span>}
+    </figcaption>
+  )}
 </figure>
 
 <style>
   .foto { margin: 0; }
   .foto-botao { display: block; width: 100%; padding: 0; border: 0; background: var(--cor); cursor: zoom-in; aspect-ratio: var(--ratio); overflow: hidden; }
-  img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease, transform 1.4s cubic-bezier(.2,.7,.2,1); }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease, transform 1.6s cubic-bezier(.2,.7,.2,1); }
   img:global(.carregada) { opacity: 1; }
-  .foto-botao:hover img { transform: scale(1.025); }
-  .foto-botao:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; }
-  figcaption { font: 400 .72rem/1.4 var(--sans); letter-spacing: .08em; color: var(--suave); margin-top: .7rem; }
+  .foto-botao:hover img { transform: scale(1.02); }
+  figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .9rem; margin-top: .75rem; padding-top: .55rem; border-top: 1px solid var(--linha); }
+  .num { font: 600 .7rem var(--display); letter-spacing: .18em; color: var(--tinta); }
+  .tit { font: italic 400 .98rem/1.3 var(--serif); }
+  .ser { margin-left: auto; font: 500 .66rem var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--suave); }
+  .claro figcaption { border-color: rgba(217,209,194,.22); }
+  .claro .num, .claro .tit { color: var(--marfim); }
+  .claro .ser { color: var(--areia); }
   @media (prefers-reduced-motion: reduce) { img { transition: none; } .foto-botao:hover img { transform: none; } }
 </style>

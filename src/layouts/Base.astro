@@ -1,7 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import '@fontsource-variable/fraunces';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/oswald';
 import '../styles/global.css';
 import Lightbox from '../components/Lightbox.astro';
 import { SITE, url } from '../site.config';
@@ -14,7 +14,8 @@ interface Props {
 const { titulo, descricao = SITE.bio, imagem } = Astro.props;
 const tituloCompleto = titulo ? `${titulo} — ${SITE.nome}` : SITE.titulo;
 const caminho = Astro.url.pathname;
-const ativo = (p: string) => (p === '' ? caminho === url('') : caminho.startsWith(url(p)));
+const ativo = (p: string) => caminho.startsWith(url(p));
+const ano = new Date().getFullYear();
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -30,17 +31,18 @@ const ativo = (p: string) => (p === '' ? caminho === url('') : caminho.startsWit
     {imagem && <meta property="og:image" content={new URL(url(imagem), Astro.site).href} />}
     <link rel="canonical" href={new URL(caminho, Astro.site).href} />
     <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
-    <meta name="theme-color" content="#f3efe8" />
+    <meta name="theme-color" content="#f3f0e8" />
     <ClientRouter />
   </head>
   <body>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
     <header class="cabecalho">
-      <a href={url('')} class="logo" transition:name="logo">Hugo Nascimento</a>
+      <a href={url('')} class="logo" transition:name="logo">Hugo Nascimento <span>· Fotografia</span></a>
       <nav aria-label="Principal">
-        <a href={url('')} aria-current={ativo('') ? 'page' : undefined}>Capa</a>
-        <a href={url('series/')} aria-current={ativo('series') || ativo('serie') ? 'page' : undefined}>Séries</a>
+        <a href={url('#trabalhos')}>Trabalhos</a>
+        <a href={url('series/')} aria-current={ativo('series') || ativo('serie') ? 'page' : undefined}>Histórias</a>
         <a href={url('sobre/')} aria-current={ativo('sobre') ? 'page' : undefined}>Sobre</a>
+        <a href={url('#contato')}>Contato</a>
       </nav>
     </header>
 
@@ -49,12 +51,29 @@ const ativo = (p: string) => (p === '' ? caminho === url('') : caminho.startsWit
     </main>
 
     <footer class="rodape">
-      <span>{SITE.copyright}</span>
-      <span>
-        <a href={`https://instagram.com/${SITE.contato.instagram}`} target="_blank" rel="noopener">Instagram</a>
-        · <a href={`mailto:${SITE.contato.email}`}>E-mail</a>
-      </span>
+      <p class="assinatura">Hugo<br />Nascimento</p>
+      <div class="redes">
+        <a href={`https://instagram.com/${SITE.contato.instagram}`} target="_blank" rel="noopener">Instagram — @{SITE.contato.instagram}</a>
+        <a href={`mailto:${SITE.contato.email}`}>{SITE.contato.email}</a>
+      </div>
+      <div class="direitos">
+        <span>{SITE.copyright}</span>
+        <span>Edição {ano} · São Paulo</span>
+      </div>
     </footer>
     <Lightbox />
+
+    <script>
+      // Revela fotos e blocos com suavidade ao rolar a página
+      function revelar() {
+        const alvos = document.querySelectorAll<HTMLElement>('.revela:not(.visto)');
+        if (!('IntersectionObserver' in window)) { alvos.forEach((a) => a.classList.add('visto')); return; }
+        const obs = new IntersectionObserver((es) => es.forEach((e) => {
+          if (e.isIntersecting) { e.target.classList.add('visto'); obs.unobserve(e.target); }
+        }), { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        alvos.forEach((a) => obs.observe(a));
+      }
+      document.addEventListener('astro:page-load', revelar);
+    </script>
   </body>
 </html>

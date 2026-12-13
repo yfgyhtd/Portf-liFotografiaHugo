@@ -1,0 +1,9 @@
+---
+/** Marca de registro de impressão (detalhe gráfico em SVG). */
+interface Props { style?: string; }
+const { style } = Astro.props;
+---
+<svg class="marca" style={style} viewBox="0 0 22 22" aria-hidden="true">
+  <circle cx="11" cy="11" r="5.5" fill="none" stroke="currentColor" stroke-width=".8" />
+  <path d="M11 0v22M0 11h22" stroke="currentColor" stroke-width=".8" />
+</svg>
