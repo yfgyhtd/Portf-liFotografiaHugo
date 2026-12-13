@@ -10,3 +10,5 @@ Envie aqui as fotos **já editadas**, em **JPG** (também aceita PNG, WEBP e AVI
 A cada envio, o GitHub converte tudo para `.webp` em 3 tamanhos, grava autoria e copyright nos metadados (sem marca d'água) e publica o site sozinho.
 
 Não envie arquivos RAW, PSD ou TIFF: eles são ignorados.
+
+Site: https://yfgyhtd.github.io/Portf-liFotografiaHugo/
