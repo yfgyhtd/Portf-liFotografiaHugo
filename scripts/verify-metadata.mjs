@@ -2,9 +2,10 @@
 /** Confere se autoria e copyright sobreviveram à conversão para .webp. */
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const DIR = new URL('../public/img', import.meta.url).pathname;
+const DIR = fileURLToPath(new URL('../public/img', import.meta.url));
 
 async function primeiraWebp(dir) {
   for (const e of await readdir(dir, { withFileTypes: true })) {

@@ -16,9 +16,10 @@ import { readdir, mkdir, stat, writeFile, rm, mkdtemp, readFile } from 'node:fs/
 import { join, extname, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const RAIZ = new URL('..', import.meta.url).pathname;
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const ORIGEM = join(RAIZ, 'fotos');
 const DESTINO = join(RAIZ, 'public', 'img');
 const DADOS = join(RAIZ, 'src', 'data', 'photos.json');
